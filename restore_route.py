@@ -1,4 +1,4 @@
-"""Verify the last QORKMODEM default and offer a narrowly scoped repair."""
+"""Restore the original network after QORKMODEM has ended; verify route and system DNS."""
 import ipaddress
 import json
 import os
@@ -54,11 +54,11 @@ def verify(interface, router):
     action = plan(interface,router)
     if action is None:
         print(f"Verified original IPv4 default on {interface} via {router}.")
-        return
+        return True
     print(f"Current default: {action[1]}. Saved DHCP router: {router} on {interface}.")
     if not sys.stdin.isatty() or input("Restore this IPv4 default route? [y/N] ").strip().lower() not in ("y","yes"):
-        print("Route unchanged. Run Restore-Route.command when ready.")
-        return
+        print("Route unchanged. Run the recovery utility again when ready.")
+        return False
     subprocess.run(["/usr/bin/sudo","-v"], check=True, timeout=60)
     # Recheck ownership after the prompt and authorization delay.
     if plan(interface,router) != action:
@@ -69,8 +69,70 @@ def verify(interface, router):
         time.sleep(.5)
         if read_default()==(interface,router):
             print(f"Verified restored IPv4 default on {interface} via {router}.")
-            return
+            return True
     raise RuntimeError("Could not verify restoration. Reconnect Wi-Fi or Ethernet.")
+
+
+# Test the current macOS system resolver. Do not choose a replacement DNS
+# server, edit network preferences, or bypass configured network policies.
+DNS_PROBE = "www.apple.com"
+
+def dns_works():
+    try:
+        result = subprocess.run(
+            ["/usr/bin/dscacheutil", "-q", "host", "-a", "name", DNS_PROBE],
+            capture_output=True, text=True, timeout=10
+        )
+    except subprocess.TimeoutExpired:
+        return False
+    if result.returncode:
+        return False
+    for value in re.findall(r"(?m)^\s*(?:ip_address|ipv6_address):\s*(\S+)", result.stdout):
+        try:
+            ipaddress.ip_address(value)
+            return True
+        except ValueError:
+            continue
+    return False
+
+def check_normal_network(interface, router):
+    if read_default() != (interface, router):
+        raise RuntimeError("Original route is no longer active; no DNS repair attempted.")
+    if dns_works() and read_default() == (interface, router):
+        print(f"AZZURRO: original route and system DNS verified ({DNS_PROBE}).")
+        return True
+
+    print("GIALLO: original route restored, but the system DNS check failed.")
+    if not sys.stdin.isatty() or input(
+        "Refresh the macOS DNS cache using your existing settings? [y/N] "
+    ).strip().lower() not in ("y", "yes"):
+        print("DNS unchanged. Reconnect Wi-Fi or Ethernet and renew DHCP if needed.")
+        return False
+
+    # Request administrator approval normally and never change sudo settings.
+    subprocess.run(["/usr/bin/sudo", "-v"], check=True, timeout=60)
+    if read_default() != (interface, router):
+        raise RuntimeError("Network changed during authorization; leaving DNS alone.")
+    physical_router(interface, router)
+
+    subprocess.run(["/usr/bin/sudo", "-n", "/usr/bin/dscacheutil", "-flushcache"],
+                   check=True, timeout=10)
+    subprocess.run(["/usr/bin/sudo", "-n", "/usr/bin/killall", "-HUP", "mDNSResponder"],
+                   check=True, timeout=10)
+
+    for _ in range(3):
+        time.sleep(1)
+        if read_default() != (interface, router):
+            raise RuntimeError("Original route changed while checking DNS.")
+        if dns_works() and read_default() == (interface, router):
+            print(f"AZZURRO: original route and system DNS verified ({DNS_PROBE}).")
+            return True
+
+    raise RuntimeError(
+        "The original route is restored, but system DNS is still unavailable. "
+        "An abandoned PPP process may still need to be stopped by an administrator. "
+        "Reconnect your normal Wi-Fi or Ethernet and renew DHCP if needed."
+    )
 
 def main():
     if sys.platform!="darwin" or os.geteuid()==0:
@@ -82,10 +144,14 @@ def main():
         path=max(paths,key=lambda item:item.stat().st_mtime_ns)
         print("Checking",path)
         data=json.loads(path.read_text())
-        verify(data["upstream"],data["router"])
+        if verify(data["upstream"],data["router"]):
+            if not check_normal_network(data["upstream"],data["router"]):
+                return 1
+            return 0
+        return 1
 
 if __name__=="__main__":
     try:
-        main()
+        sys.exit(main())
     except (Exception,KeyboardInterrupt) as exc:
         sys.exit(f"Route check stopped: {exc}. If offline, reconnect Wi-Fi or Ethernet.")
