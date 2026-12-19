@@ -1,0 +1,82 @@
+QORKMODEM 0.12 — development checks (earlier historical results retained)
+PASS - Bash launcher and Python syntax
+PASS - V.91/V.90 modem report validation; rejection of invalid rates
+PASS - 65536 random bytes per direction (emulated modem transport)
+PASS - Concurrent SOCKS connections (emulated transport), half-close
+PASS - PPP FCS, escaped byte values, reassembly, rejection of damaged frames
+PASS - LCP/IPCP configuration; isolated IPv4 echo and termination
+PASS - Python public IPv4 TCP 80/443, only configured public DNS,
+       private/non-web/fragment/URG rejection
+PASS - C syntax with minimal mock libslirp header; C packet-filter tests
+PASS - Mocked primary route install/restore, owned-scope cleanup,
+       failed-route rollback, requires previous scoped HTTP proof
+PASS - Automation consent (Y/N), proxy refusal, proof gate, mocked
+       route-before-PPP cancellation, unprivileged child lifecycle and signal cleanup
+PASS - blank/invalid consent repeats; N cancels before dialing
+PASS - exclusive session lock; repeated SIGINT/SIGTERM during cleanup
+PASS - real ordinary-user watchdog test: registered child terminated,
+       unrelated child unaffected (Linux test environment)
+PASS - scheduling guard C syntax using mock Mach declarations
+USER VERIFIED (older versions) - 56000 both ways, native macOS ppp0,
+       IPCP, echo ping 5/5; 65536-byte payload trial in 11.34 seconds
+USER VERIFIED (0.7) - Actual private libslirp 4.9.8 compile, ready on en0
+USER VERIFIED (0.8) - guard loaded, CONNECT 56000 both ends, 65536 bytes
+       each direction, native IPCP/ppp0; scoped Internet proof timed out
+       with zero forwarded packets
+PASS - actual local UDP datagram copied byte-for-byte; G.711 reference
+       PCM values; non-RTP excluded; closed monitor leaves UDP working
+PASS - C syntax with mocked Core Audio declarations
+PASS - mocked root-owned PPP monitor stop uses only exact tracked PID
+NOT TESTED - exact cause of prior system freezes; live 0.9 audio playback,
+       Mach-O audio interpose, updated proof route and privileged shutdown
+NOT TESTED - Live native web gateway, temporary primary route and
+       restoration and native sudo/pppd child-process control on Big Sur
+NOT IMPLEMENTED - Full IP forwarding, IPv6 forwarding, permanent native
+       modem service or menu bar registration
+
+PASS - simulated unscoped host-route proof, exact PPP source, unchanged
+       default, cleanup after timeout/conflict, preserves changed routes
+USER VERIFIED (0.9) - local PPP, Internet test timed out with zero packets
+       seen; brief tcpdump capture zero matching packets before hangup
+NOT TESTED - live revised proof routing on Big Sur
+
+USER VERIFIED (0.10) - PPP ping 275 ms, verified exact PPP host route;
+       zero TCP packets counted; no-bind follow-up still timed out
+PASS - mocked native pppd defaultroute sequence, protected scoped uplink,
+       proof gate and cleanup, original/foreign route protection
+NOT TESTED - actual Apple-published native primary route, end-to-end web
+       traffic, restoration with new worker on Big Sur
+
+
+0.12 changes — verified in the Linux development environment
+PASS - all Python sources compile; launcher Bash syntax
+PASS - selftest, test_ppp, test_gateway, test_route, test_auto,
+       test_host_route, test_native_trial, test_shutdown
+PASS - test_dtinhub_diagnostics: twelve valid PPP IPv4 frames plus
+       one deliberately corrupt frame; eleven rejected packets
+       counted; one allowed packet and synthetic reply via real local
+       UNIX datagrams; periodic and final statistics; direct PPP route
+       representation accepted; worker error preserved after clean
+       link termination; no external traffic
+PASS - dtinhub.c syntax against a minimal mock libslirp header,
+       and compiled C tests for unchanged packet-filter decisions
+USER VERIFIED (0.11) - native direct PPP default and en0 restoration;
+       TCP chose non-PPP source; source-bound follow-up did not work;
+       pppd got SIGTERM after the 25-second proof timeout.
+NOT TESTED - actual Big Sur build of updated helper, actual libslirp
+       upstream traffic, new teardown timing on the Mac, or working
+       native Internet. The root cause of the live TCP failure is not
+       established. No security policies or filters were relaxed.
+
+0.13 isolated native dTinNET proof — development validation
+PASS - Python syntax and Bash launcher syntax.
+PASS - offline PPP/TCP packet-path integration with valid IPv4 and TCP
+       checksums, SYN/ACK, segmented request, sequence wrap, duplicate
+       retransmit, fixed response token, ACK/FIN and nonlocal/corrupt
+       packet rejection.
+PASS - mocked isolated pppd startup using nodefaultroute and exact child
+       cleanup both on success and failure.
+PASS - all nine 0.12 offline regression suites.
+NOT TESTED - actual macOS SystemConfiguration inventory or live native
+       TCP/HTTP over the V.91 link. No external Internet route test is
+       enabled in the 0.13 menu.

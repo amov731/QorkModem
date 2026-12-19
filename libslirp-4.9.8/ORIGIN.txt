@@ -1,0 +1,3 @@
+https://gitlab.freedesktop.org/slirp/libslirp/-/archive/v4.9.8/libslirp-v4.9.8.tar.gz
+Included src, LICENSE, COPYRIGHT and meson.build. Generated
+src/libslirp-version.h from its template for release 4.9.8.
